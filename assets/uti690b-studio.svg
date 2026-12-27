@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141822"/>
+      <stop offset="100%" stop-color="#0b0d14"/>
+    </linearGradient>
+    <radialGradient id="heat" cx="48%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#ffffe8"/>
+      <stop offset="22%" stop-color="#ffc212"/>
+      <stop offset="48%" stop-color="#ec5418"/>
+      <stop offset="72%" stop-color="#9e1878"/>
+      <stop offset="92%" stop-color="#280a52"/>
+      <stop offset="100%" stop-color="#0a0818"/>
+    </radialGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0c0620"/>
+      <stop offset="25%" stop-color="#60108a"/>
+      <stop offset="55%" stop-color="#e23830"/>
+      <stop offset="82%" stop-color="#ffb818"/>
+      <stop offset="100%" stop-color="#ffffea"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded app tile -->
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="url(#bg)" stroke="#30384a" stroke-width="3"/>
+  <!-- Thermal viewport -->
+  <rect x="16" y="18" width="76" height="72" rx="10" fill="url(#heat)" stroke="#4c566a" stroke-width="2"/>
+  <!-- Reticle crosshair -->
+  <g stroke="#ffffff" stroke-opacity="0.92" stroke-width="2.4" fill="none" stroke-linecap="round">
+    <circle cx="54" cy="54" r="14"/>
+    <line x1="54" y1="32" x2="54" y2="44"/>
+    <line x1="54" y1="64" x2="54" y2="76"/>
+    <line x1="32" y1="54" x2="44" y2="54"/>
+    <line x1="64" y1="54" x2="76" y2="54"/>
+  </g>
+  <circle cx="54" cy="54" r="2.6" fill="#ff3b30"/>
+  <!-- Ironbow scale bar -->
+  <rect x="100" y="18" width="12" height="72" rx="5" fill="url(#bar)" stroke="#4c566a" stroke-width="1.8"/>
+  <!-- Thermal oscilloscope waveform strip -->
+  <rect x="16" y="96" width="96" height="18" rx="5" fill="#0d131d" stroke="#2d3a4d" stroke-width="1.5"/>
+  <polyline points="20,108 32,107 42,101 52,105 64,99 74,104 86,100 96,106 108,102"
+            fill="none" stroke="#2ef28d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

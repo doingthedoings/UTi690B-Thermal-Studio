@@ -1,0 +1,24 @@
+# Private Wi-Fi credentials (copy wifi_secrets.h.example -> wifi_secrets.h)
+esp32p4_wifi_bridge/main/wifi_secrets.h
+
+# Proprietary vendor firmware, calibration backups & local scratch files
+firmware_and_backups/
+project_details.md
+live_irayRaw.bin
+*.bin
+*.iray
+*.irayrec.gz
+
+# Compiled binaries & Python caches
+libthermal_enhance.so
+*.so
+*.o
+__pycache__/
+*.py[cod]
+
+# ESP-IDF build outputs & managed components
+esp32p4_wifi_bridge/build/
+esp32p4_wifi_bridge/managed_components/
+esp32p4_wifi_bridge/sdkconfig
+esp32p4_wifi_bridge/sdkconfig.old
+esp32p4_wifi_bridge/dependencies.lock
