@@ -3,9 +3,41 @@
 Turn a **UNI-T UTi690B / UTi260B (`v1.x` hardware)** handheld thermal camera into a **~22–24 FPS live 16-bit radiometric thermal workstation** over USB-C — or **wirelessly over Wi-Fi 6** with an optional ESP32-P4 bridge.
 
 <p align="center">
-  <img src="docs/images/pcb_thermal_macro.jpg" alt="UTi690B Thermal Studio PCB macro shot showing QFP IC leads, traces, and 91C regulator" width="760">
+  <img src="docs/images/studio_full_ui.jpg" alt="UTi690B Thermal Studio full desktop UI showing live PCB radiometric inspection, 4 spot probes, thermal oscilloscope, histogram S-curve, and optical deconvolution controls" width="900">
   <br>
-  <em>Live 16-bit radiometric PCB capture from a 192×256 UNI-T UTi690B processed in real time with UTi690B Thermal Studio (optical PSF deconvolution + DDE + float32 upscaling).</em>
+  <em>UTi690B Thermal Studio running live (~29 FPS) inspecting a PCB in White Hot mode with 4 radiometric spot probes, live multi-trace thermal oscilloscope, S-curve histogram lab, and optical PSF deconvolution.</em>
+</p>
+
+---
+
+## Visual Showcase
+
+<table>
+  <tr>
+    <td align="center" width="54%">
+      <img src="docs/images/pcb_thermal_macro.jpg" alt="192x256 PCB macro thermal capture with QFP leads and 91C regulator" width="480"><br>
+      <sub><b>PCB Macro Detail (192×256 Sensor)</b> — Individual QFP leads, SMD pads, and PCB traces resolved in real time with optical PSF deconvolution + DDE + float32 upscaling.</sub>
+    </td>
+    <td align="center" width="46%">
+      <img src="docs/images/split_wipe_deconv.jpg" alt="Live movable split wipe comparing Raw 192x256 top vs Deconv+DDE 3x bottom" width="380"><br>
+      <sub><b>Live Split-Wipe Compare</b> — Raw <code>192×256</code> (top) vs. real-time <code>PSF Deconv + DDE 3×</code> (bottom).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/wifi_oscilloscope_ramp.jpg" alt="Live wireless ESP32-P4 Wi-Fi 6 radiometric stream and dual-spot thermal oscilloscope ramp" width="480"><br>
+      <sub><b>Wireless Wi-Fi 6 Bridge + Thermal Oscilloscope</b> — Live dual-spot (<code>S1</code>/<code>S2</code>) thermal ramp captured wirelessly over the ESP32-P4 bridge.</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/controls_histogram_dsp.png" alt="Workspace presets, interactive histogram with bipolar S-curve, and DSP sliders" width="350"><br>
+      <sub><b>Contrast Lab, Workspace Presets &amp; DSP Controls</b> — Anti-aliased histogram, bipolar S-curve (<code>-2.0..+2.0</code>), 3DNR, PSF deconvolution, and DDE.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/palette_selector.png" alt="Thermal palette dropdown with live color bands" width="260"><br>
+  <sub><b>True-Black Thermal Palettes</b> with inline color-band previews.</sub>
 </p>
 
 ---
@@ -25,7 +57,7 @@ Under the hood, however, the `v1.x` camera runs embedded Linux (`3.14.38-6UL_ga`
 ### Live Radiometric Viewer & Contrast Lab
 - **True 16-bit Per-Pixel Radiometry (`0.0625 °C` resolution):** Hover cursor readout, up to 8 color-coded **Spot Probes (`S1–S8`)**, and click-hold-drag **ROI boxes** (`Min / Avg / Max`) always measure the raw, untouched sensor matrix.
 - **Interactive Histogram & Bipolar S-Curve (`-2.0 .. +2.0`):** Adjust midpoint and S-curve stretch live with anti-aliased histogram rendering — positive values boost mid-tone contrast; negative values lift subtle cool-end details while taming hot spots.
-- **Multiple True-Black Thermal Palettes:** Ironbow, White Hot, Black Hot, Rainbow HC, Lava, Arctic, Viridis, and Plasma, with visual color bands in the selector and adaptive smoothed Auto-Span (`2%–98%`, `Full`, or locked `Manual`).
+- **Multiple True-Black Thermal Palettes:** Ironbow (True Black), Inferno, Turbo (PCB Inspect), Lava, Rainbow HC, White Hot, and Black Hot, with visual color bands in the selector and adaptive smoothed Auto-Span (`2%–98%`, `Full`, or locked `Manual`).
 - **Movable Raw vs. Enhanced Split Wipe:** Drag the vertical or horizontal split handle across the live image to compare raw sensor output against the DSP pipeline in real time.
 - **Named Workspace Presets:** Save and restore full workspace configurations (`~/.config/uti690b-studio/presets.json`), plus automatic last-session restore.
 - **Snapshots & Lossless Radiometric Recording:** Save `.png` + per-pixel `.csv` (`°C`) + raw `.iray` frames, or record/replay full radiometric videos (`.irayrec.gz` + `_telemetry.csv`).
@@ -183,7 +215,12 @@ UTi690B_Thermal_Studio/
 │   ├── sdkconfig.defaults
 │   └── build_flash.sh
 └── docs/images/
-    └── pcb_thermal_macro.jpg
+    ├── studio_full_ui.jpg
+    ├── pcb_thermal_macro.jpg
+    ├── split_wipe_deconv.jpg
+    ├── wifi_oscilloscope_ramp.jpg
+    ├── controls_histogram_dsp.png
+    └── palette_selector.png
 ```
 
 ---
