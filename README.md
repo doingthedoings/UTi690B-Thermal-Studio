@@ -67,7 +67,7 @@ Display-only float32 processing compiled with `-O3 -march=native -ffast-math` (~
 1. **3DNR Temporal Denoise (`0–100%`):** Motion-adaptive multi-frame averaging with zero spatial blur (snaps cleanly on motion `> ~0.5 °C`). Ideal companion for deconvolution.
 2. **Spatial Smooth (`0–100%`):** Edge-preserving 5×5 bilateral filter tuned to physical Tiny-1B NETD scale (`0.09–0.50 °C`). Completely bypassed at `0%`.
 3. **Optical PSF Deconvolution (`0–8` iterations, `0.40–1.40 px` radius):** Richardson-Lucy deconvolution in linear float32 temperature space to recover fine optical detail (IC pins, traces, SMD pads) softened by the germanium lens diffraction limit.
-4. **FLIR-Style DDE (`0.0–2.5`):** Edge-preserving Guided-Filter local micro-contrast boost that reveals `0.2 °C` PCB traces even when a `90+ °C` regulator is in the same frame.
+4. **Guided-Filter Detail Enhancement / DDE (`0.0–2.5`):** Edge-preserving Guided-Filter (He et al.) local micro-contrast boost that reveals `0.2 °C` PCB traces even when a `90+ °C` regulator is in the same frame.
 5. **Float32 Catmull-Rom Upscaling (`1×–4×`):** Continuous float32 interpolation applied *before* S-curve tone-mapping and palette lookup.
 
 ### Oscilloscope-Style Thermal Graph

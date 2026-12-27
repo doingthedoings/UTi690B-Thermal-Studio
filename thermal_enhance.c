@@ -6,7 +6,7 @@
  *      space, inverting the LWIR f/1.0 germanium lens diffraction PSF; uses fixed
  *      microbolometer NETD scale rather than scene-span scaling so fine 0.2-1.5 C
  *      PCB features always get full deconvolution!)
- *   4. Edge-Preserving Guided-Filter DDE (FLIR-style local micro-contrast boost —
+ *   4. Edge-Preserving Guided-Filter DDE (local micro-contrast boost —
  *      zero hidden blur, independent of deconvolution)
  *   5. Continuous Float32 Catmull-Rom Upscaling (1x..4x) BEFORE S-curve & palette LUT
  *   6. Optional Movable Vertical/Horizontal Raw-vs-Enhanced Split Wipe
@@ -431,7 +431,7 @@ void enhance_thermal_frame(
         memcpy(dec, clean, n * sizeof(float));
     }
 
-    /* 4. FLIR-Style Guided-Filter DDE (local micro-contrast boost, ZERO hidden blur!) */
+    /* 4. Edge-Preserving Guided-Filter DDE (local micro-contrast boost, ZERO hidden blur!) */
     if (dde_gain > 0.01f) {
         float eps = (0.09f * span) * (0.09f * span);
         guided_filter_base(dec, base, sw, sh, 4, eps, scratch);
