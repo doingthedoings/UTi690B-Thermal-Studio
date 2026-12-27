@@ -55,7 +55,7 @@ DEFAULT_OUT_DIR = os.path.expanduser("~/Pictures/UTi690B_Thermal")
 CONFIG_DIR = os.path.expanduser("~/.config/uti690b-studio")
 PRESETS_FILE = os.path.join(CONFIG_DIR, "presets.json")
 LAST_STATE_FILE = os.path.join(CONFIG_DIR, "last_state.json")
-MAX_HISTORY_SAMPLES = 36000  # ~25 minutes @ 24 FPS
+MAX_HISTORY_SAMPLES = 180000  # ~2+ hours @ 24 FPS
 
 # Optional native C99 float32 LWIR optical deconvolution + DDE + upscaling kernel
 ENHANCE_LIB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libthermal_enhance.so")
@@ -642,7 +642,13 @@ class SerialStreamWorker(threading.Thread):
 
 
 class TCPStreamWorker(threading.Thread):
-    """Wireless TCP client for the ESP32-P4 Wi-Fi 6 Radiometric Bridge (lossless IRAYD001)."""
+    """Wireless TCP client for the ESP32-P4 Wi-Fi 6 Radiometric Bridge (lossless IRAYD001).
+
+    Includes TCP keepalives + a 5 s dead-stream watchdog with seamless automatic
+    reconnect so brief Wi-Fi hiccups or half-open sockets never freeze long captures.
+    """
+
+    STALL_TIMEOUT_S = 5.0
 
     def __init__(self, uri, on_frame, on_status, on_error):
         super().__init__(daemon=True)
@@ -653,75 +659,97 @@ class TCPStreamWorker(threading.Thread):
         self.stop_evt = threading.Event()
         self.sock = None
 
-    def stop(self):
-        self.stop_evt.set()
-        if self.sock:
+    def _close_sock(self):
+        sock = self.sock
+        self.sock = None
+        if sock:
             try:
-                self.sock.shutdown(socket.SHUT_RDWR)
+                sock.shutdown(socket.SHUT_RDWR)
             except Exception:
                 pass
             try:
-                self.sock.close()
+                sock.close()
             except Exception:
                 pass
 
+    def stop(self):
+        self.stop_evt.set()
+        self._close_sock()
+
     def _recv_exact(self, sock, n):
         buf = bytearray()
+        last_rx = time.monotonic()
         while len(buf) < n and not self.stop_evt.is_set():
             try:
                 chunk = sock.recv(n - len(buf))
             except socket.timeout:
+                if time.monotonic() - last_rx >= self.STALL_TIMEOUT_S:
+                    raise TimeoutError(f"No data for {self.STALL_TIMEOUT_S:.0f}s (stalled/half-open link)")
                 continue
             if not chunk:
                 return None
+            last_rx = time.monotonic()
             buf.extend(chunk)
         return bytes(buf) if len(buf) == n else None
 
     def run(self):
-        try:
-            host_port = self.uri.replace("tcp://", "", 1)
-            host, port_s = host_port.rsplit(":", 1)
-            port = int(port_s)
-            self.on_status(f"Connecting to ESP32-P4 Wi-Fi bridge at {host}:{port}...")
-            sock = socket.create_connection((host, port), timeout=4.0)
-            self.sock = sock
-            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            sock.settimeout(0.5)
-            self.on_status(f"Connected wirelessly to {host}:{port} — starting stream...")
+        host_port = self.uri.replace("tcp://", "", 1)
+        host, port_s = host_port.rsplit(":", 1)
+        port = int(port_s)
+        attempt = 0
 
-            while not self.stop_evt.is_set():
-                hdr = self._recv_exact(sock, 12)
-                if hdr is None:
-                    if not self.stop_evt.is_set():
-                        self.on_error(f"ESP32-P4 Wi-Fi bridge ({host}) disconnected.")
-                    return
-                magic = hdr[:8]
-                plen = struct.unpack("<I", hdr[8:12])[0]
-                if plen > 200000:
-                    self.on_error(f"Wireless stream framing error (len={plen}).")
-                    return
-                payload = self._recv_exact(sock, plen)
-                if payload is None:
-                    if not self.stop_evt.is_set():
-                        self.on_error(f"ESP32-P4 Wi-Fi bridge ({host}) disconnected.")
-                    return
+        while not self.stop_evt.is_set():
+            attempt += 1
+            try:
+                if attempt == 1:
+                    self.on_status(f"Connecting to ESP32-P4 Wi-Fi bridge at {host}:{port}...")
+                else:
+                    self.on_status(f"Reconnecting to ESP32-P4 Wi-Fi bridge ({host}:{port}, try #{attempt})...")
 
-                if magic == WIRE_MAGIC_STATUS:
-                    self.on_status(payload.decode("utf-8", "replace"))
-                elif magic == WIRE_MAGIC_DELTA:
-                    raw = decode_delta_frame(payload)
-                    if raw is not None and len(raw) == RAW_BYTES:
-                        self.on_frame(raw, time.time())
-        except Exception as e:
-            if not self.stop_evt.is_set():
-                self.on_error(f"Wi-Fi bridge connection failed: {e}")
-        finally:
-            if self.sock:
-                try:
-                    self.sock.close()
-                except Exception:
-                    pass
-                self.sock = None
+                sock = socket.create_connection((host, port), timeout=4.0)
+                self.sock = sock
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                for opt_name, val in (("TCP_KEEPIDLE", 3), ("TCP_KEEPINTVL", 2), ("TCP_KEEPCNT", 3)):
+                    opt = getattr(socket, opt_name, None)
+                    if opt is not None:
+                        try:
+                            sock.setsockopt(socket.IPPROTO_TCP, opt, val)
+                        except OSError:
+                            pass
+                sock.settimeout(0.5)
+                self.on_status(f"Connected wirelessly to {host}:{port} — starting stream...")
+
+                while not self.stop_evt.is_set():
+                    hdr = self._recv_exact(sock, 12)
+                    if hdr is None:
+                        raise ConnectionError("remote bridge closed stream")
+                    magic = hdr[:8]
+                    plen = struct.unpack("<I", hdr[8:12])[0]
+                    if plen > 200000:
+                        raise ValueError(f"wireless stream framing error (len={plen})")
+                    payload = self._recv_exact(sock, plen)
+                    if payload is None:
+                        raise ConnectionError("remote bridge closed mid-frame")
+
+                    attempt = 0  # healthy packet received — reset retry counter
+                    if magic == WIRE_MAGIC_STATUS:
+                        self.on_status(payload.decode("utf-8", "replace"))
+                    elif magic == WIRE_MAGIC_DELTA:
+                        raw = decode_delta_frame(payload)
+                        if raw is not None and len(raw) == RAW_BYTES:
+                            self.on_frame(raw, time.time())
+            except Exception as e:
+                self._close_sock()
+                if self.stop_evt.is_set():
+                    return
+                self.on_status(f"Wi-Fi link interrupted ({e}) — auto-reconnecting...")
+                for _ in range(15):  # 1.5 s backoff, wake immediately on stop()
+                    if self.stop_evt.is_set():
+                        return
+                    time.sleep(0.1)
+            finally:
+                self._close_sock()
 
 
 class ThermalStudioApp(Gtk.Window):
@@ -1546,6 +1574,7 @@ class ThermalStudioApp(Gtk.Window):
 
     def _on_worker_error(self, msg):
         self._disconnect()
+        self._known_uti_port = None
         self.lbl_status.set_text(msg)
 
     # ---------------- Full-App Workspace Presets & Auto-Restore ----------------
